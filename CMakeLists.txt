@@ -35,6 +35,7 @@ add_executable(etape_2
         src/arbre.c include/arbre.h
         src/queue.c include/queue.h
         src/croissance.c include/croissance.h
+        src/croissance_step.c include/croissance_step.h
         utils/src/arbres_utils.c utils/include/arbres_utils.h
         utils/src/dessin.c utils/include/dessin.h
         utils/src/alea.c utils/include/alea.h)
@@ -51,17 +52,12 @@ add_executable(etape_4
 
 # réglages communs à toutes les cibles
 foreach (cible foret etape_1 etape_2 etape_4)
-    # les .h du projet et ceux des utilitaires fournis
     target_include_directories(${cible} PRIVATE include utils/include)
-
     target_compile_options(${cible} PRIVATE -Wall -Wextra)
-
-    # bibliothèque mathématique (math.h), inutile sous MSVC
     if (NOT MSVC)
         target_link_libraries(${cible} PRIVATE m)
     endif ()
 endforeach ()
 
-# parties suivantes du projet : chaque fichier, fourni plus tard, déclare ses cibles et leurs réglages
 include(cmake/partie2.cmake OPTIONAL)
 include(cmake/partie3.cmake OPTIONAL)
