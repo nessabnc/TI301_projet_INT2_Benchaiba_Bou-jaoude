@@ -54,6 +54,32 @@ int main(void)
     //    pour 100 graines, 20 saisons, avec L = 1 puis L = 0,5 : après chaque saison, les mesures tenues à jour
     //    sont exactement celles des fonctions récursives, la hauteur ne dépasse pas le numéro de la saison
     //    et elle augmente d'au plus 1 ; affichez le nombre de problèmes trouvés (attendu : 0)
+    int problemes = 0;
+    for (int j = 0; j < 2; j++) {
+        for (int graine = 1; graine <= 100; graine++) {
+            a = createForestTree(0, 0, 1, graine);
+            int ancienneHauteur = 0;
+            for (int saison = 1; saison <= 20; saison++) {
+                growSeason(&a, L[j]);
+                t_rameau *pied = a.step.arbre.pied;
+                if (a.step.arbre.nb_rameaux != countBranches(pied)
+                    || a.hauteur != computeHeight(pied)
+                    || a.cime != computeTop(pied)
+                    || a.xmin != computeXMin(pied)
+                    || a.xmax != computeXMax(pied)
+                    || a.nb_bourgeons != countBuds(pied)
+                    || a.hauteur > saison
+                    || a.hauteur < ancienneHauteur
+                    || a.hauteur > ancienneHauteur + 1) {
+                    problemes++;
+                }
+                ancienneHauteur = a.hauteur;
+            }
+            freeForestTree(&a);
+        }
+    }
+    printf("test automatique, 100 graines, 20 saisons, L = 1 puis 0,5 : %d problème(s) (attendu : 0)\n",
+           problemes);
 
     // 3. graine 1, 20 saisons
     for (int j = 0; j < 2; j++)
