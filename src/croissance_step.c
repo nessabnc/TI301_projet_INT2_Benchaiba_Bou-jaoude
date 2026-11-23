@@ -1,6 +1,6 @@
 // Created by flasque on 14/10/2026.
-#include <assert.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #include "croissance_step.h"
 #include "croissance.h"
@@ -17,7 +17,10 @@ t_arbre_step createTreeStep(float x, float y, int seed)
 
 void growTreeStep(t_arbre_step *p_a)
 {
-    assert(p_a != NULL);
+    if (p_a == NULL) {
+        printf("Arbre invalide dans growTreeStep\n");
+        return;
+    }
     p_a->saison++;
     t_queue next = createEmptyQueue();
     while (!isEmptyQueue(p_a->bourgeons)) {

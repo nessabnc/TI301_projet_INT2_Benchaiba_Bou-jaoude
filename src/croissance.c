@@ -1,7 +1,6 @@
 // Created by flasque on 12/10/2026.
 #include <stdio.h>
 #include <stdlib.h>
-#include <assert.h>
 
 #include "croissance.h"
 #include "queue.h"
@@ -28,11 +27,14 @@ int howManyBranches(float p1, float p2)
 
 void growBud(t_arbre *a, t_rameau *b, int n, int saison)
 {
-    assert(a != NULL && b != NULL && n >= 1 && n <= NB_FILS_MAX);
+    if (a == NULL || b == NULL || n < 1 || n > NB_FILS_MAX) {
+        printf("Parametres invalides pour growBud\n");
+        return;
+    }
     b->p_fils = malloc((size_t)n * sizeof(*b->p_fils));
     if (b->p_fils == NULL) {
-        perror("malloc");
-        exit(EXIT_FAILURE);
+        printf("Memoire insuffisante dans growBud\n");
+        return;
     }
 
     for (int i = 0; i < n; i++) {
@@ -53,7 +55,10 @@ void growBud(t_arbre *a, t_rameau *b, int n, int saison)
 
 void growTree(t_arbre *a, int nbSaisons)
 {
-    assert(a != NULL && a->pied != NULL);
+    if (a == NULL || a->pied == NULL) {
+        printf("Arbre invalide dans growTree\n");
+        return;
+    }
     t_queue current = createEmptyQueue();
     enqueue(&current, a->pied);
 

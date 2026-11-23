@@ -1,6 +1,6 @@
-#include <assert.h>
 #include <math.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #include "arbre_foret.h"
 #include "croissance.h"
@@ -101,9 +101,15 @@ void freeForestTree(t_arbre_foret *a)
 
 void growBudInLight(t_arbre_foret *a, t_rameau *b, int n, double lumiere)
 {
-    assert(a != NULL && b != NULL && n >= 1 && n <= NB_FILS_MAX);
+    if (a == NULL || b == NULL || n < 1 || n > NB_FILS_MAX) {
+        printf("Parametres invalides pour growBudInLight\n");
+        return;
+    }
     b->p_fils = malloc((size_t)n * sizeof(*b->p_fils));
-    if (b->p_fils == NULL) exit(EXIT_FAILURE);
+    if (b->p_fils == NULL) {
+        printf("Memoire insuffisante dans growBudInLight\n");
+        return;
+    }
 
     for (int i = 0; i < n; i++) {
         float dir;
@@ -129,7 +135,10 @@ void growBudInLight(t_arbre_foret *a, t_rameau *b, int n, double lumiere)
 
 void growSeason(t_arbre_foret *a, double lumiere)
 {
-    assert(a != NULL);
+    if (a == NULL) {
+        printf("Arbre invalide dans growSeason\n");
+        return;
+    }
     a->step.saison++;
     t_queue next = createEmptyQueue();
     while (!isEmptyQueue(a->step.bourgeons)) {

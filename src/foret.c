@@ -2,7 +2,7 @@
 
 #include <math.h>
 #include <stdlib.h>
-#include <assert.h>
+#include <stdio.h>
 #include "alea.h"
 #include "croissance_lumiere.h"
 #include "foret.h"
@@ -41,18 +41,37 @@ int rowOf(t_foret *f, float y)
 /* ---------------------------------------------------------------- à compléter : vos fonctions, à partir d'ici */
 t_foret createForest(int K, int E, int HMAX, double A, int P_max)
 {
-    assert(K > 0 && E > 0 && HMAX > 0);
-    t_foret f;
+    t_foret f = {0};
+    if (K <= 0 || E <= 0 || HMAX <= 0) {
+        printf("Parametres invalides pour createForest\n");
+        return f;
+    }
     f.K = K; f.E = E; f.C = K * E; f.HMAX = HMAX;
     f.A = A; f.P_max = P_max; f.saison = 0;
     f.arbres = calloc((size_t)K, sizeof(*f.arbres));
     f.occupation = malloc((size_t)HMAX * sizeof(*f.occupation));
     f.lumiere = malloc((size_t)HMAX * sizeof(*f.lumiere));
-    if (f.arbres == NULL || f.occupation == NULL || f.lumiere == NULL) exit(EXIT_FAILURE);
+    if (f.arbres == NULL || f.occupation == NULL || f.lumiere == NULL) {
+        printf("Memoire insuffisante dans createForest\n");
+        free(f.arbres);
+        free(f.occupation);
+        free(f.lumiere);
+        return (t_foret){0};
+    }
     for (int r = 0; r < HMAX; r++) {
         f.occupation[r] = calloc((size_t)f.C, sizeof(**f.occupation));
         f.lumiere[r] = calloc((size_t)f.C, sizeof(**f.lumiere));
-        if (f.occupation[r] == NULL || f.lumiere[r] == NULL) exit(EXIT_FAILURE);
+        if (f.occupation[r] == NULL || f.lumiere[r] == NULL) {
+            printf("Memoire insuffisante dans createForest\n");
+            for (int i = 0; i <= r; i++) {
+                free(f.occupation[i]);
+                free(f.lumiere[i]);
+            }
+            free(f.arbres);
+            free(f.occupation);
+            free(f.lumiere);
+            return (t_foret){0};
+        }
     }
     return f;
 }
