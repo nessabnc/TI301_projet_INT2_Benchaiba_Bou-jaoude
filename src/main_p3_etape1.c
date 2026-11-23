@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
             continue;
         }
         if (i + 1 >= argc) {
-            fprintf(stderr, "Valeur manquante pour %s\n", argv[i]);
+            printf( "Valeur manquante pour %s\n", argv[i]);
             return 1;
         }
 
@@ -28,18 +28,18 @@ int main(int argc, char *argv[])
         else if (strcmp(name, "--graine") == 0) c.graine = atoi(value);
         else if (strcmp(name, "--sortie") == 0) {
             if (strlen(value) >= sizeof(c.sortie)) {
-                fprintf(stderr, "Nom de sortie trop long\n");
+                printf( "Nom de sortie trop long\n");
                 return 1;
             }
             strcpy(c.sortie, value);
         } else {
-            fprintf(stderr, "Parametre inconnu : %s\n", name);
+            printf( "Parametre inconnu : %s\n", name);
             return 1;
         }
     }
 
     if (c.K <= 0 || c.E <= 0 || c.S < 0 || c.R <= 0 || c.A < 0 || c.A > 1) {
-        fprintf(stderr, "Parametres invalides\n");
+        printf( "Parametres invalides\n");
         return 1;
     }
     if (!runCampaign(c)) return 1;

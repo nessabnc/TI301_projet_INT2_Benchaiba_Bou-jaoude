@@ -79,7 +79,7 @@ double *readColumn(const char *nom_fichier, const char *colonne, int *p_n)
         }
         if (num == -1)
         {
-            fprintf(stderr, "%s : pas de colonne %s\n", nom_fichier, colonne);
+            printf( "%s : pas de colonne %s\n", nom_fichier, colonne);
         }
         else
         {

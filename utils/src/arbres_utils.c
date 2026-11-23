@@ -29,7 +29,7 @@ t_arbre readTree(const char *nom_fichier)
     }
     if (fscanf(f, "%f %f", &x, &y) != 2)
     {
-        fprintf(stderr, "Impossible de lire la position du pied\n");
+        printf( "Impossible de lire la position du pied\n");
         exit(EXIT_FAILURE);
     }
     // pied construit sans createTree : lire un fichier ne doit pas réinitialiser le hasard
@@ -58,7 +58,7 @@ t_arbre readTree(const char *nom_fichier)
         {
             if (nb == NB_FILS_MAX)
             {
-                fprintf(stderr, "%s : le rameau %d a plus de %d fils\n", nom_fichier, parent, NB_FILS_MAX);
+                printf( "%s : le rameau %d a plus de %d fils\n", nom_fichier, parent, NB_FILS_MAX);
                 exit(EXIT_FAILURE);
             }
             groupe[nb++] = l;
@@ -72,7 +72,7 @@ t_arbre readTree(const char *nom_fichier)
         }
         if (tete == fin || file[tete]->nb_fils > 0)
         {
-            fprintf(stderr, "%s : parent %d du rameau %d introuvable (fichier pas en BFS ?)\n",
+            printf( "%s : parent %d du rameau %d introuvable (fichier pas en BFS ?)\n",
                     nom_fichier, parent, groupe[0].num);
             exit(EXIT_FAILURE);
         }

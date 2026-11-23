@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
     int n = 0;
     const char *svg = argc > 4 ? argv[4] : "output/histogramme.svg";
     if (bins <= 0) {
-        fprintf(stderr, "Le nombre de classes doit être positif\n");
+        printf( "Le nombre de classes doit être positif\n");
         return 1;
     }
 
