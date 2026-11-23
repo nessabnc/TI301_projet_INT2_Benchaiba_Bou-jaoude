@@ -10,6 +10,12 @@ project(foret C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+# résultats reproductibles d'une machine à l'autre : pas de fusion a*b+c (FMA)
+if (NOT MSVC)
+    add_compile_options(-ffp-contract=off)
+endif ()
+
+
 add_executable(foret
         src/main.c
         src/arbre.c include/arbre.h
