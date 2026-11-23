@@ -42,6 +42,6 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Parametres invalides\n");
         return 1;
     }
-    if (!runCampaign(c)) return 1;Bellakiri010706
+    if (!runCampaign(c)) return 1;
     return 0;
 }
