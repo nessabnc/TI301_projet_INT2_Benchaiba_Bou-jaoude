@@ -107,10 +107,10 @@ void growBudInLight(t_arbre_foret *a, t_rameau *b, int n, double lumiere)
 
     for (int i = 0; i < n; i++) {
         float dir;
-        if (i == 0) dir = b->dir + (float)randomBetween(-10.0, 10.0);
+        if (i == 0) dir = b->dir + randomBetween(-10.0, 10.0);
         else {
             int side = randomInt(2);
-            float angle = (float)randomBetween(30.0, 60.0);
+            double angle = randomBetween(30.0, 60.0);
             dir = b->dir + (side == 0 ? -angle : angle);
         }
         dir = clampDirection(dir);

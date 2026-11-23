@@ -1,113 +1,344 @@
+/* statistiques.c : partie 3, étape 2 — lire une colonne d'un fichier CSV, la résumer, son histogramme (code fourni, à compléter) */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "statistiques.h"
 
-double *readColumn(const char *fileName, const char *column, int *p_n)
+#define LONGUEUR_LIGNE 1024
+
+/* ---------------------------------------------------------------- code fourni */
+
+/***
+ * @brief lit la prochaine ligne du fichier qui n'est pas un commentaire (lignes commençant par '#'), sans son retour à la ligne
+ * @param f : fichier ouvert en lecture
+ * @param ligne : reçoit la ligne (LONGUEUR_LIGNE caractères au plus)
+ * @return 1 si une ligne a été lue, 0 à la fin du fichier
+ */
+static int readDataLine(FILE *f, char ligne[])
 {
-    FILE *f = fopen(fileName, "r");
-    if (f == NULL) { perror(fileName); *p_n = 0; return NULL; }
-    char line[4096], header[4096];
-    *p_n = 0;
-    while (fgets(line, sizeof(line), f) != NULL && line[0] == '#') { }
-    if (feof(f)) { fclose(f); return NULL; }
-    strcpy(header, line);
-    int index = 0, found = 0;
-    char *token = strtok(header, ";\r\n");
-    while (token != NULL) {
-        if (strcmp(token, column) == 0) found = 1;
-        if (!found) index++;
-        token = strtok(NULL, ";\r\n");
+    int lu = fgets(ligne, LONGUEUR_LIGNE, f) != NULL;
+
+    while (lu && ligne[0] == '#')
+    {
+        lu = fgets(ligne, LONGUEUR_LIGNE, f) != NULL;
     }
-    if (!found) { fprintf(stderr, "Colonne absente : %s\n", column); fclose(f); return NULL; }
-    int capacity = 128;
-    double *values = malloc((size_t)capacity * sizeof(*values));
-    if (values == NULL) { fclose(f); return NULL; }
-    while (fgets(line, sizeof(line), f) != NULL) {
-        token = strtok(line, ";\r\n");
-        for (int i = 0; i < index && token != NULL; i++) token = strtok(NULL, ";\r\n");
-        if (token == NULL) continue;
-        if (*p_n == capacity) {
-            capacity *= 2;
-            double *larger = realloc(values, (size_t)capacity * sizeof(*values));
-            if (larger == NULL) { free(values); fclose(f); return NULL; }
-            values = larger;
-        }
-        values[(*p_n)++] = atof(token);
+    if (lu)
+    {
+        ligne[strcspn(ligne, "\r\n")] = '\0';
     }
-    fclose(f);
-    return values;
+
+    return lu;
 }
 
-static int compareDouble(const void *a, const void *b)
+/***
+ * @brief renvoie le champ numéro num (à partir de 0) d'une ligne dont les champs sont séparés par ';' ; la ligne est modifiée
+ * @return le champ, ou NULL si la ligne a moins de num + 1 champs
+ */
+static char *fieldOf(char ligne[], int num)
 {
-    double x = *(const double *)a, y = *(const double *)b;
+    char *champ = strtok(ligne, ";");
+
+    for (int i = 0; i < num && champ != NULL; i++)
+    {
+        champ = strtok(NULL, ";");
+    }
+
+    return champ;
+}
+
+double *readColumn(const char *nom_fichier, const char *colonne, int *p_n)
+{
+    FILE *f = fopen(nom_fichier, "rt");
+    char ligne[LONGUEUR_LIGNE];
+    double *v = NULL;
+    int capacite = 1024;
+    int num = -1;
+
+    *p_n = 0;
+    if (f == NULL)
+    {
+        perror(nom_fichier);
+    }
+    else
+    {
+        // l'en-tête : numéro de la colonne
+        if (readDataLine(f, ligne))
+        {
+            char *champ = strtok(ligne, ";");
+
+            for (int i = 0; champ != NULL && num == -1; i++)
+            {
+                if (strcmp(champ, colonne) == 0)
+                {
+                    num = i;
+                }
+                champ = strtok(NULL, ";");
+            }
+        }
+        if (num == -1)
+        {
+            fprintf(stderr, "%s : pas de colonne %s\n", nom_fichier, colonne);
+        }
+        else
+        {
+            // les données : tableau agrandi (doublé) quand il est plein
+            v = malloc(capacite * sizeof(double));
+            while (v != NULL && readDataLine(f, ligne))
+            {
+                char *champ = fieldOf(ligne, num);
+
+                if (champ != NULL)
+                {
+                    if (*p_n == capacite)
+                    {
+                        capacite *= 2;
+                        v = realloc(v, capacite * sizeof(double));
+                    }
+                    if (v != NULL)
+                    {
+                        v[(*p_n)++] = atof(champ);
+                    }
+                }
+            }
+            if (v == NULL)
+            {
+                printf("CRITICAL ERROR : cannot allocate values\n");
+                exit(-1);
+            }
+        }
+        fclose(f);
+    }
+
+    return v;
+}
+
+/***
+ * @brief comparaison de deux réels pour qsort : négatif, nul ou positif selon que *a est plus petit, égal ou plus grand que *b
+ */
+static int compareValues(const void *a, const void *b)
+{
+    double x = *(const double *) a;
+    double y = *(const double *) b;
+
     return (x > y) - (x < y);
 }
 
-void sortValues(double v[], int n) { qsort(v, (size_t)n, sizeof(*v), compareDouble); }
-double computeMean(double v[], int n) { double s = 0; for (int i=0;i<n;i++) s += v[i]; return n ? s/n : 0; }
-double computeStdDev(double v[], int n) { double m=computeMean(v,n), s=0; for(int i=0;i<n;i++) s+=(v[i]-m)*(v[i]-m); return n ? sqrt(s/n) : 0; }
-double computeSkewness(double v[], int n) { double m=computeMean(v,n), sd=computeStdDev(v,n), s=0; if(sd==0) return 0; for(int i=0;i<n;i++) s+=pow(v[i]-m,3); return s/n/pow(sd,3); }
-double computeMedian(double v[], int n) { if(!n) return 0; return n%2 ? v[n/2] : (v[n/2-1]+v[n/2])/2; }
-double computeQuartile(double v[], int n, int q) { if(!n) return 0; int rank=(q*n+3)/4; if(rank<1) rank=1; return v[rank-1]; }
+void sortValues(double v[], int n)
+{
+    qsort(v, n, sizeof(double), compareValues);
+}
+
+double computeMean(double v[], int n)
+{
+    double somme = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        somme += v[i];
+    }
+
+    return somme / n;
+}
+
+double computeStdDev(double v[], int n)
+{
+    double m = computeMean(v, n);
+    double somme = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        somme += (v[i] - m) * (v[i] - m);
+    }
+
+    return sqrt(somme / n);
+}
+
+double computeSkewness(double v[], int n)
+{
+    double m = computeMean(v, n);
+    double s = computeStdDev(v, n);
+    double somme = 0;
+    double res = 0;
+
+    if (s > 0)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            somme += (v[i] - m) * (v[i] - m) * (v[i] - m);
+        }
+        res = somme / (n * s * s * s);
+    }
+
+    return res;
+}
+
+double computeMedian(double trie[], int n)
+{
+    double res;
+
+    if (n % 2 == 1)
+    {
+        res = trie[n / 2];
+    }
+    else
+    {
+        res = (trie[n / 2 - 1] + trie[n / 2]) / 2;
+    }
+
+    return res;
+}
+
+double computeQuartile(double trie[], int n, int q)
+{
+    int rang = (q * n + 3) / 4;     // ceil(q n / 4), en entiers
+
+    return trie[rang - 1];
+}
 
 void displaySummary(double v[], int n)
 {
-    if (n == 0) { printf("aucune valeur\n"); return; }
-    double *sorted = malloc((size_t)n * sizeof(*sorted));
-    if (sorted == NULL) return;
-    memcpy(sorted, v, (size_t)n * sizeof(*sorted)); sortValues(sorted, n);
-    printf("nombre de valeurs : %d\n", n);
-    printf("moyenne           : %.4f\n", computeMean(v,n));
-    printf("ecart-type        : %.4f\n", computeStdDev(v,n));
-    printf("minimum           : %.4f\n", sorted[0]);
-    printf("maximum           : %.4f\n", sorted[n-1]);
-    printf("mediane           : %.4f\n", computeMedian(sorted,n));
-    printf("quartiles         : %.4f et %.4f\n", computeQuartile(sorted,n,1), computeQuartile(sorted,n,3));
-    printf("asymetrie         : %.4f\n", computeSkewness(v,n));
-    free(sorted);
-}
+    double *trie = malloc(n * sizeof(double));
 
-int *computeHistogram(double v[], int n, int bins, double *p_min, double *p_largeur)
-{
-    if (n <= 0 || bins <= 0) return NULL;
-    double min=v[0], max=v[0];
-    for(int i=1;i<n;i++) { if(v[i]<min) min=v[i]; if(v[i]>max) max=v[i]; }
-    *p_min=min; *p_largeur=(max-min)/bins;
-    int *counts=calloc((size_t)bins,sizeof(*counts));
-    if(counts==NULL) return NULL;
-    for(int i=0;i<n;i++) {
-        int b = *p_largeur == 0 ? 0 : (int)((v[i]-min)/ *p_largeur);
-        if(b>=bins) b=bins-1;
-        if(b<0) b=0;
-        counts[b]++;
+    if (trie == NULL)
+    {
+        printf("CRITICAL ERROR : cannot allocate values\n");
+        exit(-1);
     }
-    return counts;
+    memcpy(trie, v, n * sizeof(double));
+    sortValues(trie, n);
+
+    printf("nombre de valeurs : %d\n", n);
+    printf("moyenne           : %.4f\n", computeMean(v, n));
+    printf("ecart-type        : %.4f\n", computeStdDev(v, n));
+    printf("minimum           : %.4f\n", trie[0]);
+    printf("maximum           : %.4f\n", trie[n - 1]);
+    printf("mediane           : %.4f\n", computeMedian(trie, n));
+    printf("quartiles         : %.4f et %.4f\n", computeQuartile(trie, n, 1), computeQuartile(trie, n, 3));
+    printf("asymetrie         : %.4f\n", computeSkewness(v, n));
+
+    free(trie);
 }
 
-void displayHistogram(int counts[], int bins, double min, double width)
+/* dimensions du dessin SVG de histoToSVG, en pixels */
+#define SVG_LARGEUR 900
+#define SVG_HAUTEUR 520
+#define SVG_MARGE_GAUCHE 80
+#define SVG_MARGE_DROITE 30
+#define SVG_MARGE_HAUT 60
+#define SVG_MARGE_BAS 80
+
+void histoToSVG(int effectifs[], int nb_classes, double min, double largeur, const char *titre, const char *nom_fichier)
 {
-    int maxCount=0; for(int i=0;i<bins;i++) if(counts[i]>maxCount) maxCount=counts[i];
-    for(int i=0;i<bins;i++) {
-        double lo=min+i*width, hi=min+(i+1)*width;
-        int stars=maxCount ? (int)floor((double)counts[i]*50/maxCount+0.5) : 0;
-        printf("[%9.3f ; %9.3f%c %6d ",lo,hi,i==bins-1?']':'[',counts[i]);
-        for(int j=0;j<stars;j++) putchar('#');
+    FILE *f = fopen(nom_fichier, "wt");
+    int plus_grand = 1;
+    double l_dessin = SVG_LARGEUR - SVG_MARGE_GAUCHE - SVG_MARGE_DROITE;      // largeur de la zone des barres
+    double h_dessin = SVG_HAUTEUR - SVG_MARGE_HAUT - SVG_MARGE_BAS;          // hauteur de la zone des barres
+    double l_barre = l_dessin / nb_classes;
+    double y_axe = SVG_HAUTEUR - SVG_MARGE_BAS;                               // ordonnée de l'axe horizontal
+    int pas = (nb_classes + 9) / 10;        // une borne écrite toutes les pas classes : 10 bornes au plus
+
+    if (f == NULL)
+    {
+        perror(nom_fichier);
+    }
+    else
+    {
+        for (int i = 0; i < nb_classes; i++)
+        {
+            if (effectifs[i] > plus_grand)
+            {
+                plus_grand = effectifs[i];
+            }
+        }
+        fprintf(f, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\" "
+                   "font-family=\"sans-serif\" font-size=\"13\">\n", SVG_LARGEUR, SVG_HAUTEUR, SVG_LARGEUR, SVG_HAUTEUR);
+        fprintf(f, "<rect width=\"100%%\" height=\"100%%\" fill=\"white\"/>\n");
+        fprintf(f, "<text x=\"%d\" y=\"32\" text-anchor=\"middle\" font-size=\"18\" font-weight=\"bold\">%s</text>\n",
+                SVG_LARGEUR / 2, titre);
+
+        // axe vertical : 5 graduations, de 0 au plus grand effectif
+        for (int k = 0; k <= 5; k++)
+        {
+            double y = y_axe - h_dessin * k / 5;
+
+            fprintf(f, "<line x1=\"%d\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#DDDDDD\"/>\n",
+                    SVG_MARGE_GAUCHE, y, SVG_MARGE_GAUCHE + l_dessin, y);
+            fprintf(f, "<text x=\"%d\" y=\"%.1f\" text-anchor=\"end\">%.0f</text>\n",
+                    SVG_MARGE_GAUCHE - 8, y + 4, (double) plus_grand * k / 5);
+        }
+
+        // une barre par classe, de hauteur proportionnelle à son effectif
+        for (int i = 0; i < nb_classes; i++)
+        {
+            double h = h_dessin * effectifs[i] / plus_grand;
+
+            fprintf(f, "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"#4C8C5A\" stroke=\"white\"/>\n",
+                    SVG_MARGE_GAUCHE + i * l_barre, y_axe - h, l_barre, h);
+        }
+
+        // axe horizontal et bornes des classes
+        fprintf(f, "<line x1=\"%d\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"black\"/>\n",
+                SVG_MARGE_GAUCHE, y_axe, SVG_MARGE_GAUCHE + l_dessin, y_axe);
+        for (int i = 0; i <= nb_classes; i++)
+        {
+            if (i % pas == 0 || i == nb_classes)
+            {
+                double x = SVG_MARGE_GAUCHE + i * l_barre;
+
+                fprintf(f, "<line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"black\"/>\n", x, y_axe, x, y_axe + 6);
+                fprintf(f, "<text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\">%.2f</text>\n", x, y_axe + 22, min + i * largeur);
+            }
+        }
+        fprintf(f, "<text x=\"%d\" y=\"%d\" text-anchor=\"middle\" fill=\"#555555\">%d classes de largeur %.3f</text>\n",
+                SVG_LARGEUR / 2, SVG_HAUTEUR - 20, nb_classes, largeur);
+        fprintf(f, "</svg>\n");
+        fclose(f);
+    }
+}
+
+/* ---------------------------------------------------------------- à compléter : vos fonctions, à partir d'ici */
+int *computeHistogram(double v[], int n, int nb_classes, double *p_min, double *p_largeur)
+{
+    if (n <= 0 || nb_classes <= 0) return NULL;
+
+    double minimum = v[0];
+    double maximum = v[0];
+    for (int i = 1; i < n; i++) {
+        if (v[i] < minimum) minimum = v[i];
+        if (v[i] > maximum) maximum = v[i];
+    }
+
+    *p_min = minimum;
+    *p_largeur = (maximum - minimum) / nb_classes;
+    int *effectifs = calloc((size_t)nb_classes, sizeof(*effectifs));
+    if (effectifs == NULL) return NULL;
+
+    for (int i = 0; i < n; i++) {
+        int classe = 0;
+        if (*p_largeur > 0.0) classe = (int)((v[i] - minimum) / *p_largeur);
+        if (classe >= nb_classes) classe = nb_classes - 1;
+        effectifs[classe]++;
+    }
+    return effectifs;
+}
+
+void displayHistogram(int effectifs[], int nb_classes, double min, double largeur)
+{
+    int plus_grand = 0;
+    for (int i = 0; i < nb_classes; i++) {
+        if (effectifs[i] > plus_grand) plus_grand = effectifs[i];
+    }
+
+    for (int i = 0; i < nb_classes; i++) {
+        double bas = min + i * largeur;
+        double haut = min + (i + 1) * largeur;
+        int nb_diese = 0;
+        if (plus_grand > 0) nb_diese = (int)(50.0 * effectifs[i] / plus_grand + 0.5);
+        printf("[%9.3f ; %9.3f%c %6d ", bas, haut,
+               i == nb_classes - 1 ? ']' : '[', effectifs[i]);
+        for (int j = 0; j < nb_diese; j++) putchar('#');
         putchar('\n');
     }
-}
-
-void histoToSVG(int counts[], int bins, double min, double width, const char *title, const char *fileName)
-{
-    FILE *f=fopen(fileName,"w"); if(f==NULL) { perror(fileName); return; }
-    int maxCount=1; for(int i=0;i<bins;i++) if(counts[i]>maxCount) maxCount=counts[i];
-    int barWidth=700/bins; if(barWidth<1) barWidth=1;
-    fprintf(f,"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"500\"><rect width=\"100%%\" height=\"100%%\" fill=\"white\"/><text x=\"400\" y=\"30\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"18\">%s</text><line x1=\"50\" y1=\"430\" x2=\"760\" y2=\"430\" stroke=\"black\"/>\n",title);
-    for(int i=0;i<bins;i++) {
-        int h=(int)(350.0*counts[i]/maxCount), x=50+i*barWidth;
-        fprintf(f,"<rect x=\"%d\" y=\"%d\" width=\"%d\" height=\"%d\" fill=\"steelblue\"/><text x=\"%d\" y=\"450\" font-size=\"10\">%.2f</text>\n",x,430-h,barWidth-2,h,x,min+i*width);
-    }
-    fputs("</svg>\n",f); fclose(f);
 }

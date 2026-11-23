@@ -60,19 +60,4 @@ foreach (cible foret etape_1 etape_2 etape_4)
 endforeach ()
 
 include(cmake/partie2.cmake OPTIONAL)
-
-# Partie 3 : campagnes de simulation et analyse statistique des CSV
-add_executable(p3_etape_1 src/main_p3_etape1.c src/campagne.c include/campagne.h
-        src/sauver_foret.c include/sauver_foret.h
-        src/foret.c include/foret.h src/arbre_foret.c include/arbre_foret.h
-        src/croissance_lumiere.c include/croissance_lumiere.h
-        ${PARTIE1})
-add_executable(p3_etape_2 src/main_p3_etape2.c src/statistiques.c include/statistiques.h)
-add_executable(p3_etape_3 src/main_p3_etape3.c src/statistiques.c include/statistiques.h)
-foreach (cible p3_etape_1 p3_etape_2 p3_etape_3)
-    target_include_directories(${cible} PRIVATE include utils/include)
-    target_compile_options(${cible} PRIVATE -Wall -Wextra)
-    if (NOT MSVC)
-        target_link_libraries(${cible} PRIVATE m)
-    endif ()
-endforeach ()
+include(cmake/partie3.cmake OPTIONAL)

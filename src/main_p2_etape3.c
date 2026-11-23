@@ -50,7 +50,7 @@ int main(void)
     }
     printf("attendu : identique pour les trois ; arbre_grand 5518 rameaux ; cime d'arbre_petit 4,130 (4,135 pour l'arbre lu)\n");
 
-    // 2. À ÉCRIRE : le test automatique de la validation de l'étape 3
+    // 2. test automatique de la validation de l'étape 3
     //    pour 100 graines, 20 saisons, avec L = 1 puis L = 0,5 : après chaque saison, les mesures tenues à jour
     //    sont exactement celles des fonctions récursives, la hauteur ne dépasse pas le numéro de la saison
     //    et elle augmente d'au plus 1 ; affichez le nombre de problèmes trouvés (attendu : 0)
